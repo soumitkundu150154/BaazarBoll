@@ -27,6 +27,7 @@ import { AIPlannerWorkspace } from './components/AIPlannerWorkspace';
 import { ShoppingListPanel } from './components/ShoppingListPanel';
 import { ExpensesPanel } from './components/ExpensesPanel';
 import { SettlementPanel } from './components/SettlementPanel';
+import { VoiceGreetingHero } from './components/VoiceGreetingHero';
 import { SESSION_STATUS_OPTIONS, WORKFLOW_STAGES } from './constants/workflow';
 import {
   createSession,
@@ -117,6 +118,7 @@ export function App() {
 
   const [resumedSessionId, setResumedSessionId] = useState<string | null>(null);
   const [plannerSessionId, setPlannerSessionId] = useState<string | null>(null);
+  const [voiceReadyBanner, setVoiceReadyBanner] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<AIProviderStatus | null>(null);
   const [selectedStage, setSelectedStage] = useState<WorkflowStageId>('PLAN');
 
@@ -214,6 +216,7 @@ export function App() {
   }, [sessions, plannerSessionId, activeSession]);
 
   const openPlannerForSession = (session: MealSession) => {
+    setVoiceReadyBanner(null);
     setPlannerSessionId(session.id);
     setDetailSession(null);
     setActiveSection('planner');
@@ -606,7 +609,11 @@ export function App() {
                 sessions={sessions}
                 selectedSession={selectedPlannerSession}
                 aiStatus={aiStatus}
-                onSelectSession={(id) => setPlannerSessionId(id)}
+                transitionBanner={voiceReadyBanner}
+                onSelectSession={(id) => {
+                  setVoiceReadyBanner(null);
+                  setPlannerSessionId(id);
+                }}
                 onOpenCreateSession={handleOpenCreate}
                 onPlanPersisted={async (updated) => {
                   setResumedSessionId(updated.id);
@@ -777,54 +784,25 @@ export function App() {
             </section>
           ) : (
             <>
-              {/* Welcome Hero + Start a New Meal CTA */}
+              {/* Voice-First Greeting Hero */}
               {activeSection === 'overview' && (
-                <section className="rounded-3xl border border-border-warm bg-cream-card p-6 shadow-sm sm:p-8">
-                  <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-                    <div className="max-w-2xl space-y-2.5">
-                      <div className="inline-flex items-center gap-2 rounded-full border border-[#B7E4C7] bg-fresh-soft px-3 py-1 text-xs font-semibold text-forest">
-                        <ChefHat className="h-3.5 w-3.5 text-fresh" />
-                        <span>Shared Kitchen Workspace · SQLite Persistence Active</span>
-                      </div>
-                      <h1 className="font-display text-3xl font-bold tracking-tight text-forest sm:text-4xl">
-                        Cook together without the grocery chaos.
-                      </h1>
-                      <p className="text-sm leading-relaxed text-[#4F5D55] sm:text-base">
-                        Create persistent meal sessions for your hostel, PG, or flat — save
-                        headcount, budgets, and pantry ingredients, then resume anytime.
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row md:flex-col">
-                      <button
-                        type="button"
-                        onClick={handleOpenCreate}
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl bg-forest px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-deep"
-                      >
-                        <Plus className="h-4 w-4 text-[#95D5B2]" />
-                        <span>Start a new meal</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveSection('planner')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#B7E4C7] bg-fresh-soft px-5 py-2.5 text-xs font-semibold text-forest transition hover:bg-[#D2EEDB]"
-                      >
-                        <Sparkles className="h-3.5 w-3.5 text-fresh" />
-                        <span>Paste Note &amp; AI Plan</span>
-                      </button>
-                      {activeSession && (
-                        <button
-                          type="button"
-                          onClick={() => void handleResumeSession(activeSession.id)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-border-warm bg-cream px-5 py-2.5 text-xs font-semibold text-forest transition hover:bg-cream-muted"
-                        >
-                          <Play className="h-3.5 w-3.5 text-fresh" />
-                          <span>Resume latest session</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </section>
+                <VoiceGreetingHero
+                  connectionStatus={connectionStatus}
+                  aiStatus={aiStatus}
+                  onOpenManualForm={handleOpenCreate}
+                  onPlanCompleted={async (result, banner) => {
+                    setVoiceReadyBanner(banner);
+                    setResumedSessionId(result.session.id);
+                    setPlannerSessionId(result.session.id);
+                    setSelectedStage(STATUS_TO_STAGE[result.session.status]);
+                    if (statusFilter !== 'all' && statusFilter !== result.session.status) {
+                      setStatusFilter('all');
+                    } else {
+                      await loadDashboardData(statusFilter);
+                    }
+                    setActiveSection('planner');
+                  }}
+                />
               )}
 
               {/* Quick Statistics Cards (100% from GET /api/v1/sessions/stats) */}

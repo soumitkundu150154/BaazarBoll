@@ -27,6 +27,7 @@ interface AIPlannerWorkspaceProps {
   sessions: MealSession[];
   selectedSession: MealSession | null;
   aiStatus: AIProviderStatus | null;
+  transitionBanner?: string | null;
   onSelectSession: (sessionId: string) => void;
   onOpenCreateSession: () => void;
   onPlanPersisted: (updatedSession: MealSession) => Promise<void>;
@@ -43,6 +44,7 @@ export function AIPlannerWorkspace({
   sessions,
   selectedSession,
   aiStatus,
+  transitionBanner,
   onSelectSession,
   onOpenCreateSession,
   onPlanPersisted,
@@ -293,6 +295,16 @@ export function AIPlannerWorkspace({
 
   return (
     <div className="space-y-6">
+      {transitionBanner && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-[#B7E4C7] bg-fresh-soft px-5 py-4 text-sm font-semibold text-forest shadow-sm"
+        >
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-fresh" />
+          <span>{transitionBanner}</span>
+        </div>
+      )}
+
       {/* AI Provider Availability Banner */}
       {aiUnavailable && (
         <div

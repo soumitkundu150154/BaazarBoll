@@ -32,7 +32,10 @@ import {
 const API_V1_PREFIX = '/api/v1';
 
 export function resolveApiBaseUrl(rawUrl?: string): string {
-  const trimmed = (rawUrl ?? '').trim().replace(/\/+$/, '');
+  const trimmed = (rawUrl ?? '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/\/+$/, '');
   if (!trimmed) {
     return API_V1_PREFIX;
   }
@@ -46,9 +49,19 @@ export function resolveApiBaseUrl(rawUrl?: string): string {
 }
 
 const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
-const HEALTH_TIMEOUT_MS = 4000;
-const REQUEST_TIMEOUT_MS = 8000;
+const HEALTH_TIMEOUT_MS = 12000;
+const REQUEST_TIMEOUT_MS = 15000;
 const AI_REQUEST_TIMEOUT_MS = 60000;
+
+export function buildApiUrl(path: string): string {
+  const withLeadingSlash = path.startsWith('/') ? path : `/${path}`;
+  const normalizedPath = withLeadingSlash.startsWith(`${API_V1_PREFIX}/`)
+    ? withLeadingSlash.slice(API_V1_PREFIX.length)
+    : withLeadingSlash === API_V1_PREFIX
+      ? ''
+      : withLeadingSlash;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
 
 function extractErrorMessage(body: unknown, fallback: string): string {
   if (typeof body !== 'object' || body === null) {
@@ -85,7 +98,7 @@ async function requestJson<T>(
   externalSignal?.addEventListener('abort', onExternalAbort);
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(buildApiUrl(path), {
       ...options,
       headers: {
         Accept: 'application/json',
@@ -143,7 +156,7 @@ export async function fetchBackendHealth(externalSignal?: AbortSignal): Promise<
 }
 
 export function getHealthEndpointDisplay(): string {
-  return `${API_BASE_URL}/health`;
+  return buildApiUrl('/health');
 }
 
 export async function getAIStatus(): Promise<AIProviderStatus> {

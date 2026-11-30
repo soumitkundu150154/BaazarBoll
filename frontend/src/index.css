@@ -15,3 +15,51 @@
     font-family: 'Fraunces', ui-serif, Georgia, serif;
   }
 }
+
+@keyframes orb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes orb-pulse-ring {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.5;
+  }
+  70% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+@keyframes wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-orb-float {
+  animation: orb-float 3.8s ease-in-out infinite;
+}
+
+.animate-orb-ring {
+  animation: orb-pulse-ring 2.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-wave-bar {
+  animation: wave-bar 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
