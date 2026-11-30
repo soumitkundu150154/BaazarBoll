@@ -29,7 +29,23 @@ import {
   ShoppingListResponse,
 } from '../types/meal';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+const API_V1_PREFIX = '/api/v1';
+
+export function resolveApiBaseUrl(rawUrl?: string): string {
+  const trimmed = (rawUrl ?? '').trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return API_V1_PREFIX;
+  }
+  if (trimmed === API_V1_PREFIX || trimmed.endsWith(API_V1_PREFIX)) {
+    return trimmed;
+  }
+  if (trimmed.endsWith('/api')) {
+    return `${trimmed}/v1`;
+  }
+  return `${trimmed}${API_V1_PREFIX}`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 const HEALTH_TIMEOUT_MS = 4000;
 const REQUEST_TIMEOUT_MS = 8000;
 const AI_REQUEST_TIMEOUT_MS = 60000;
