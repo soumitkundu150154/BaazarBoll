@@ -6,6 +6,31 @@ BazaarBol is a voice-first AI kitchen and grocery companion built for students, 
 
 ---
 
+## Live Demo & Evaluation Guide (Judges & Reviewers)
+
+- **Live Frontend (Vercel):** [https://baazar-boll-5m42.vercel.app/](https://baazar-boll-5m42.vercel.app/)
+- **Live Backend API (Render):** [https://baazarboll-backend.onrender.com/api/v1/health](https://baazarboll-backend.onrender.com/api/v1/health) · [Swagger Docs](https://baazarboll-backend.onrender.com/docs)
+
+> **Note for Reviewers:** The backend runs on Render's free tier. If it has gone to sleep, the first request may take **~20–30 seconds** to wake up and turn the top-right status pill to **`API: Connected`**.
+
+### Step-by-Step Guide: Evaluating with WisperFlow (`Caps Lock`)
+
+1. **Open the Live App:** Visit [https://baazar-boll-5m42.vercel.app/](https://baazar-boll-5m42.vercel.app/) and confirm the top header badge shows **`API: Connected`**.
+2. **Activate the Voice Orb:** On the main greeting screen (*"Hey, hungry minds! What are we cooking together today?"*), click the pulsing **microphone orb** to enter **`Voice Input Ready`** mode. BazaarBol automatically focuses its accessible dictation target.
+3. **Turn `Caps Lock` ON with WisperFlow & Speak:** With WisperFlow active on your machine, press **`Caps Lock`** to turn WisperFlow dictation ON and describe your meal in one natural sentence, for example:
+   > *"We're five people in our hostel tonight, want chicken biryani, budget 700 rupees, already have basmati rice, onions, and oil."*
+4. **Finish Dictation:** Press **`Caps Lock`** again to stop WisperFlow dictation (or click **Done Speaking** / wait briefly for auto-settle).
+5. **Watch Automatic AI Planning:** BazaarBol captures your transcript, automatically extracts headcount, dish, budget, and pantry items, checks online recipe references, saves the session in SQLite, and transitions straight into the structured **AI Plan** view.
+6. **Test the Full Meal Workflow:**
+   - **Shopping List:** Check off items as purchased, adjust actual quantities/prices, and add custom groceries.
+   - **Expenses & Settlement:** Add/auto-setup group members, log shared purchases, and review exact paise-accurate split-bill transfers.
+   - **Overview Dashboard:** Filter, open, edit, resume, or update session statuses (`planning` → `shopping` → `cooking` → `completed`).
+
+### No WisperFlow Installed?
+- Inside the listening view, click **Use Browser Mic** (supported Chromium browsers), **OR** click **Prefer typing? Describe your meal.** on the greeting screen to run one-click example prompts through the exact same AI planning pipeline.
+
+---
+
 ## Project Overview
 
 BazaarBol helps shared kitchens run smoothly across five stages:
@@ -16,7 +41,7 @@ BazaarBol helps shared kitchens run smoothly across five stages:
 4. **Cook** using an interactive step-by-step cooking assistant.
 5. **Summary** with final meal costs and exact per-person expense splits.
 
-**Current Status:** Milestone 4 (Interactive Shopping, Expense Tracking & Group Settlement) — Interactive shopping checklist with purchase/actual cost tracking, session participants, actual INR expense records, budget vs. AI-estimate summaries, and exact paise-based equal-split settlement transfers.
+**Current Status:** End-to-End Voice-First Polish Complete — Includes the WisperFlow-ready voice greeting orb (`Caps Lock` dictation capture + auto-planning), Groq AI meal planning & dish recommendations, TheMealDB online lookup, interactive shopping list, actual INR expense tracking, exact paise-based group settlement, and persistent SQLite sessions.
 
 ---
 
@@ -286,6 +311,7 @@ BazaarBol starts with built-in defaults without requiring a `.env` file. Copy `.
 | `BACKEND_HOST` | `0.0.0.0` | Uvicorn bind host |
 | `BACKEND_PORT` | `8000` | Backend listen port |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173,...` | Comma-separated allowed origins |
+| `CORS_ORIGIN_REGEX` | `https://[a-zA-Z0-9.-]+\.vercel\.app` | Regex matching hosted frontend origins (e.g. Vercel production & previews) |
 | `DATABASE_URL` | `sqlite:///data/bazaarbol.db` (local) / `sqlite:////app/data/bazaarbol.db` (Docker) | SQLAlchemy database connection URL |
 | `DATABASE_PATH` | `data/bazaarbol.db` | Fallback SQLite file path when `DATABASE_URL` is unset |
 | `GROQ_API_KEY` | *(optional)* | Groq API key (server-side only; required only when invoking AI planning) |
