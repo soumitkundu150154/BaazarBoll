@@ -49,8 +49,8 @@ export function resolveApiBaseUrl(rawUrl?: string): string {
 }
 
 const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
-const HEALTH_TIMEOUT_MS = 12000;
-const REQUEST_TIMEOUT_MS = 15000;
+const HEALTH_TIMEOUT_MS = 45000;
+const REQUEST_TIMEOUT_MS = 45000;
 const AI_REQUEST_TIMEOUT_MS = 60000;
 
 export function buildApiUrl(path: string): string {

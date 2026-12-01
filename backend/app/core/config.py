@@ -22,6 +22,7 @@ class Settings(BaseSettings):
         "http://localhost:3000,http://localhost:5173,"
         "http://127.0.0.1:3000,http://127.0.0.1:5173"
     )
+    cors_origin_regex: str | None = r"https://[a-zA-Z0-9.-]+\.vercel\.app"
     database_url: str | None = None
     database_path: str = os.path.join("data", "bazaarbol.db")
 
@@ -42,6 +43,14 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         """Parse comma-separated CORS origins into a clean list."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def effective_cors_origin_regex(self) -> str | None:
+        """Return non-empty CORS origin regex, or None if explicitly disabled."""
+        if not self.cors_origin_regex:
+            return None
+        stripped = self.cors_origin_regex.strip()
+        return stripped or None
 
     @property
     def effective_database_url(self) -> str:

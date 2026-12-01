@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Menu,
   Plus,
@@ -131,25 +131,40 @@ export function App() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [resumedNotice, setResumedNotice] = useState<string | null>(null);
 
-  const checkHealth = useCallback(async (signal?: AbortSignal) => {
-    setConnectionStatus('connecting');
-    try {
-      const result = await fetchBackendHealth(signal);
-      if (signal?.aborted) return;
-      setHealthData(result);
-      setHealthError(null);
-      setConnectionStatus('connected');
-      setLastChecked(new Date());
-    } catch (err) {
-      if (signal?.aborted) return;
-      setHealthData(null);
-      setConnectionStatus('offline');
-      setLastChecked(new Date());
-      setHealthError(
-        err instanceof Error ? err.message : 'Unable to reach BazaarBol API',
-      );
-    }
-  }, []);
+  const healthCheckInFlightRef = useRef(false);
+  const wasOfflineRef = useRef(false);
+
+  const checkHealth = useCallback(
+    async (signal?: AbortSignal, background = false) => {
+      if (background && healthCheckInFlightRef.current) {
+        return;
+      }
+      healthCheckInFlightRef.current = true;
+      if (!background) {
+        setConnectionStatus('connecting');
+      }
+      try {
+        const result = await fetchBackendHealth(signal);
+        if (signal?.aborted) return;
+        setHealthData(result);
+        setHealthError(null);
+        setConnectionStatus('connected');
+        setLastChecked(new Date());
+      } catch (err) {
+        if (signal?.aborted) return;
+        wasOfflineRef.current = true;
+        setHealthData(null);
+        setConnectionStatus('offline');
+        setLastChecked(new Date());
+        setHealthError(
+          err instanceof Error ? err.message : 'Unable to reach BazaarBol API',
+        );
+      } finally {
+        healthCheckInFlightRef.current = false;
+      }
+    },
+    [],
+  );
 
   const loadDashboardData = useCallback(
     async (filter: SessionStatus | 'all' = statusFilter) => {
@@ -181,11 +196,11 @@ export function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void checkHealth(controller.signal);
+    void checkHealth(controller.signal, false);
 
     const intervalId = window.setInterval(() => {
-      void checkHealth();
-    }, 15000);
+      void checkHealth(undefined, true);
+    }, 30000);
 
     return () => {
       controller.abort();
@@ -196,6 +211,15 @@ export function App() {
   useEffect(() => {
     void loadDashboardData(statusFilter);
   }, [loadDashboardData, statusFilter]);
+
+  useEffect(() => {
+    if (connectionStatus === 'connected' && wasOfflineRef.current) {
+      wasOfflineRef.current = false;
+      if (dataError) {
+        void loadDashboardData(statusFilter);
+      }
+    }
+  }, [connectionStatus, dataError, loadDashboardData, statusFilter]);
 
   const activeSession = useMemo(() => {
     if (sessions.length === 0) return null;
@@ -558,7 +582,8 @@ export function App() {
                   <code className="rounded bg-white/70 px-1.5 py-0.5 text-xs font-semibold">
                     {getHealthEndpointDisplay()}
                   </code>
-                  . Start the FastAPI server to manage persistent sessions.
+                  {healthError ? ` (${healthError})` : ''}. If hosted on Render free tier,
+                  initial wake-up may take ~30s; otherwise verify CORS/server status.
                 </span>
               </div>
               <button
